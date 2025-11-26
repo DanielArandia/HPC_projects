@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  calculator:
+    build: ./calculator
+    container_name: calculator
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import sys, urllib.request\ntry:\n  r = urllib.request.urlopen('http://127.0.0.1:5000')\n  sys.exit(0 if r.getcode()==200 else 1)\nexcept Exception:\n  sys.exit(1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+
+  # cliente opcional — lo dejamos como servicio que no se ejecuta automáticamente,
+  # pero sirve si quieres probar el cliente como contenedor.
+  client:
+    build: ./client
+    container_name: tsp-client
+    depends_on:
+      calculator:
+        condition: service_healthy
+    environment:
+      - SERVICE_URL=http://calculator:5000/calculate_distance
+    # No publicamos puertos para el cliente. Ejecutaremos con "docker compose run --rm client"
+    entrypoint: ["python", "client.py"]
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
